@@ -205,7 +205,7 @@ public class UserInputProcessor {
 		final var valueString = numericMatcher.group(DOUBLE_VALUE_GROUP);
 		double doubleValue;
 		try {
-			doubleValue = Double.parseDouble(valueString);
+			doubleValue = Double.parseDouble(valueString.replace(",", ""));
 		} catch (final NumberFormatException e) {
 			logBadNumberFormat(valueString, e);
 			return SourceValueResult.error(new ProcessingError.UnparseableNumber(valueString));
@@ -267,9 +267,11 @@ public class UserInputProcessor {
 		public static Pattern
 		buildDoubleNumberPattern() {
 			final var decimalDigits = "(\\d+)";
+			// Commas can separate groups of three digits in the integer part only.
+			final var integerPart = "(?:\\d{1,3}(?:,\\d{3})++|\\d+)";
 			final var leadingDigit =
 				"("
-				+ decimalDigits
+				+ integerPart
 				+ "(\\."
 				+ decimalDigits
 				+ ")?"

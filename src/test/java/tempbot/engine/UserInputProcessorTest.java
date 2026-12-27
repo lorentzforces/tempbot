@@ -8,6 +8,7 @@ import org.junit.Test;
 import tempbot.ProcessorData;
 import tempbot.engine.ProcessingResult.ConvertedValues;
 import tempbot.engine.ProcessingResult.ProcessingError.DimensionMismatch;
+import tempbot.engine.ProcessingResult.ProcessingError.UnparseableNumber;
 import tempbot.engine.ProcessingResult.ProcessingError.UnitOutOfRange;
 import tempbot.engine.ProcessingResult.ProcessingError.UnknownUnitType;
 import tempbot.engine.ProcessingResult.ProcessingError.UnitOutOfRange.LimitType;
@@ -41,6 +42,34 @@ public class UserInputProcessorTest {
 		assertThat(tenCelsiusResults, hasSize(1));
 		final var tenCelsius = getConvertedValuesFromResult(tenCelsiusResults.get(0));
 		assertDoublesEqual(10d, tenCelsius.sourceValue().value());
+	}
+
+	@Test
+	public void
+	groupedNumbersAreParsedInMessages() {
+		final var results = processor.processMessage("It reached (+1,234,567.5 F) and 2,000C");
+		assertThat(results, hasSize(2));
+		final var first = getConvertedValuesFromResult(results.get(0));
+		final var second = getConvertedValuesFromResult(results.get(1));
+		assertDoublesEqual(1234567.5d, first.sourceValue().value());
+		assertDoublesEqual(2000d, second.sourceValue().value());
+	}
+
+	@Test
+	public void
+	groupedNumbersAreParsedInSpecificConversions() {
+		final var result = processor.processSpecificConversionRequest("1,000C", "F");
+		final var converted = getConvertedValuesFromResult(result);
+		assertDoublesEqual(1832d, getUnitValueFromResult(converted, "degrees Fahrenheit"));
+	}
+
+	@Test
+	public void
+	malformedGroupingIsNotConverted() {
+		final var results = processor.processMessage("1,23F 1234,567C 1,,000F 1.2,000C");
+		assertThat(results, hasSize(0));
+		final var result = processor.processSpecificConversionRequest("1,23,456C", "F");
+		assertThat(result, instanceOf(UnparseableNumber.class));
 	}
 
 	@Test
