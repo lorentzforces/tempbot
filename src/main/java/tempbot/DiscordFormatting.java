@@ -2,6 +2,7 @@ package tempbot;
 
 import static tempbot.Constants.PRECISION;
 
+import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.util.List;
 import lombok.NonNull;
@@ -20,7 +21,7 @@ import tempbot.engine.UnitValue;
 public class DiscordFormatting {
 
 	private static final ThreadLocal<DecimalFormat> numberFormat = ThreadLocal.withInitial(() ->
-		new DecimalFormat("###,###,###,###." + "#".repeat(PRECISION)));
+		new DecimalFormat("#,##0"));
 
 	private DiscordFormatting() {
 		// private constructor
@@ -108,10 +109,24 @@ public class DiscordFormatting {
 		}
 	}
 
+	private static String
+	formatNumber(double value) {
+		int fractionDigits = PRECISION;
+		if (value != 0 && Math.abs(value) < 0.1) {
+			// Don't count leading fractional zeros against the display precision.
+			final var decimal = BigDecimal.valueOf(value);
+			fractionDigits += decimal.scale() - decimal.precision();
+		}
+
+		final var format = numberFormat.get();
+		format.setMaximumFractionDigits(fractionDigits);
+		return format.format(value);
+	}
+
 	private static void
 	addUnitValueString(final UnitValue value, final StringBuilder buffer) {
 		buffer.append("**")
-			.append(numberFormat.get().format(value.value()))
+			.append(formatNumber(value.value()))
 			.append(" ")
 			.append(value.unit().getShortName())
 			.append("**");
