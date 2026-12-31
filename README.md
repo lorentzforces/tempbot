@@ -44,3 +44,16 @@ You can run all tests with the following command:
 ```
 ./gradlew test
 ```
+
+## Measuring message throughput
+
+Run `./gradlew benchmarkMessages` without a Discord token or a client configuration.
+The benchmark replays six synthetic messages through `BotEventHandler.onMessageReceived`
+on one thread: plain chat, a temperature, multiple temperatures with a duplicate,
+an out-of-range temperature, a non-eager unit, and a message from another bot.
+
+After three warm-up rounds it reports five rounds of 120,000 events and the median
+events per second. Each round checks for 60,000 queued replies with non-empty output.
+Compare runs on the same machine and JVM. This measures the callback, including
+parsing and formatting, with prebuilt events, pre-stripped text and in-memory replies.
+It excludes Discord delivery, rate limits, and per-message debug logging.
